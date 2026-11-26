@@ -180,7 +180,8 @@ const SUPABASE_KEY='sb_publishable_CJGyWAW0t0wZ4KbbihaKaA_etiVMAFy';
 const ONLINE=/^https:\/\//.test(SUPABASE_URL);
 
 /* Транскрипция: [ҳарф, ундош, номи, оғир?]. Оғир ҳарфларда фатҳа «о» бўлиб ўқилади. */
-const L=[['ب','б','ба',0],['ت','т','та',0],['ث','с','са',0],['ج','ж','жим',0],['ح','ҳ','ҳа',0],['خ','х','хо',1],['د','д','дал',0],['ذ','з','зал',0],['ر','р','ро',1],['ز','з','за',0],['س','с','син',0],['ش','ш','шин',0],['ص','с','сод',1],['ض','д','дод',1],['ط','т','то',1],['ظ','з','зо',1],['ع','ъ','айн',0],['غ','ғ','ғойн',1],['ف','ф','фа',0],['ق','қ','қоф',1],['ك','к','каф',0],['ل','л','лам',0],['م','м','мим',0],['ن','н','нун',0],['ه','ҳ','ҳа',0],['و','в','вав',0],['ي','й','йа',0]];
+const L=[['ب','б','ба',0],['ت','т','та',0],['ث','с','са',0],['ج','ж','жим',0],['ح','ҳ','ҳа',0],['خ','х','хо',1],['د','д','дал',0],['ذ','з','зал',0],['ر','р','ро',1],['ز','з','за',0],['س','с','син',0],['ش','ш','шин',0],['ص','с','сод',1],['ض','д','дод',1],['ط','т','то',1],['ظ','з','зо',1],['ع','ъ','айн',0],['غ','ғ','ғойн',1],['ف','ф','фа',0],['ق','қ','қоф',1],['ك','к','каф',0],['ل','л','лам',0],['م','м','мим',0],['ن','н','нун',0],['ه','ҳ','ҳа',0],['و','в','вав',0],['ي','й','йа',0],['ا','','алиф',0]];
+const ALIF=L.length-1,ORDER=[ALIF,...L.map((_,i)=>i).filter(i=>i!==ALIF)];
 const H=['َ','ِ','ُ'],SUK='ْ',NEED=5,SPEED_SEC=60;
 const LEVELS={1:'1-босқич · бўғинлар',2:'2-босқич · ёпиқ бўғинлар',3:'3-босқич · икки бўғинли',4:'4-босқич · сўзлар'};
 const PAT={1:[['V']],2:[['V','C']],3:[['V','V'],['V','V','C']],4:[['V','C','V','C'],['V','V','C','V','C']]};
@@ -227,10 +228,12 @@ function build(units){
   if(cy[0]==='ъ')cy=cy.slice(1);
   return {units,ar:units.map(u=>u.ar).join(''),cy:cy.charAt(0).toUpperCase()+cy.slice(1)};
 }
-function makeWord(lv){const s=[...sel];return build(pick(PAT[lv]).map(t=>unit(t,pick(s),rnd(3))))}
+const pools=()=>{const s=[...sel];return {s,c:s.filter(i=>i!==ALIF)}};
+/* Алиф фақат сўз бошида келади, сукун олмайди */
+function makeWord(lv){const {s,c}=pools();const pat=c.length?pick(PAT[lv]):['V'];return build(pat.map((t,i)=>unit(t,i===0?pick(s):pick(c),rnd(3))))}
 function mutate(w){
-  const s=[...sel],us=w.units.slice(),i=rnd(us.length),u=us[i];
-  us[i]=u.t==='V'&&Math.random()<.5?unit('V',u.li,rnd(3)):unit(u.t,pick(s),u.t==='V'?u.vi:0);
+  const {s,c}=pools(),us=w.units.slice(),i=rnd(us.length),u=us[i],pool=i===0?s:c;
+  us[i]=(u.t==='V'&&Math.random()<.5)||!pool.length?unit(u.t,u.li,u.t==='V'?rnd(3):0):unit(u.t,pick(pool),u.t==='V'?u.vi:0);
   return build(us);
 }
 function options(w,lv){
@@ -246,7 +249,7 @@ function options(w,lv){
 }
 
 function drawLetters(){
-  $('letters').innerHTML=L.map((l,i)=>`<button class="lt" data-i="${i}" aria-pressed="${sel.has(i)}"><b>${l[0]}</b>${l[2]}</button>`).join('');
+  $('letters').innerHTML=ORDER.map(i=>{const l=L[i];return `<button class="lt" data-i="${i}" aria-pressed="${sel.has(i)}"><b>${l[0]}</b>${l[2]}</button>`}).join('');
 }
 function seg(id,attr,val){[...$(id).children].forEach(x=>x.setAttribute('aria-pressed',x.dataset[attr]===String(val)))}
 $('letters').addEventListener('click',e=>{const b=e.target.closest('.lt');if(!b)return;const i=+b.dataset.i;sel.has(i)?sel.delete(i):sel.add(i);b.setAttribute('aria-pressed',sel.has(i))});
